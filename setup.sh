@@ -29,3 +29,10 @@ git -C "$SCRIPT_DIR" ls-files | while read -r file; do
   mkdir -p "$(dirname "$target")"
   ln -sf "$SCRIPT_DIR/$file" "$target"
 done
+
+codex_home="${CODEX_HOME:-$HOME/.codex}"
+codex_instructions="$codex_home/AGENTS.md"
+if [[ ! -e "$codex_instructions" && ! -L "$codex_instructions" ]]; then
+  mkdir -p "$codex_home" &&
+    ln -s "$SCRIPT_DIR/claude/CLAUDE.md" "$codex_instructions"
+fi

@@ -2,31 +2,39 @@
 # Runtimes
 go = "latest"
 java = ["21", "25"] # 25 only to run jdtls (config/vim/config/vim9/jdtls.vim)
-node = "24"
+node = "24.22.2"
 python = "3.10.16"
 ruby = "latest"
 rust = { version = "stable", components = "rust-analyzer" }
+
+# Build and package tools
+mvnd = "latest"
 uv = "latest"
 
-# CLI tools
-crane = "latest"
+# General CLI tools
 fd = "latest"
 fzf = "latest"
 gh = "latest"
 gopass = "latest"
 jq = "latest"
-kubectl = "latest"
-mvnd = "latest"
-neovim = "nightly"
 ripgrep = "latest"
-tree-sitter = "latest"
 yq = "latest"
-"pipx:ansible" = { version = "latest", uvx_args = "--managed-python --python 3.13 --with-executables-from ansible-core" }
+"go:github.com/bww/urlencode/cmd/urlenc" = "latest"
 "pipx:html2text" = "latest"
+
+# Infrastructure and networking
+crane = "latest"
+kubectl = "latest"
+"pipx:ansible" = { version = "latest", uvx_args = "--managed-python --python 3.13 --with-executables-from ansible-core" }
 # Tailscale on macOS without the GUI app (Linux uses the distro package). Keep both versions equal;
 # after bumping, install the daemon: sudo "$(mise which tailscaled)" install-system-daemon
 "go:tailscale.com/cmd/tailscale" = { version = "1.104.7", os = ["macos"] }
 "go:tailscale.com/cmd/tailscaled" = { version = "1.104.7", os = ["macos"] }
+
+# Editor and coding tools
+codex = "latest"
+neovim = "nightly"
+tree-sitter = "latest"
 
 # LSP servers, linters and formatters
 actionlint = "latest"
