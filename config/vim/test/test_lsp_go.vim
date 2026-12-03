@@ -263,3 +263,20 @@ def g:Test_GoSemanticHighlight()
   assert_true(types->index([18, 'LspSemanticMethod']) >= 0, string(types))
   assert_true(types->index([9, 'LspSemanticType']) >= 0, string(types))
 enddef
+
+# gopls rejects full semantic tokens requests for files over 100KB; the
+# visible lines are highlighted with range requests instead, without errors.
+def g:Test_GoSemanticHighlightLargeFile()
+  var funcs = range(5000)->mapnew((_, i) => $'func f{i}() {{ fmt.Println("x") }}')
+  mkdir($'{$VIM_TEST_TMP}/go', 'p')
+  writefile(['package main', '', 'import "fmt"', ''] + funcs, $'{$VIM_TEST_TMP}/go/big.go')
+  if !Open('big.go') | return | endif
+  var Semantic = (lnum) => prop_list(lnum)->filter((_, p) => p.type =~ '^LspSemantic')->len() > 0
+  h.WaitFor(() => Semantic(5), 'semantic tokens at the top')
+  assert_false(Semantic(line('$')))
+  # WinScrolled does not fire while a script runs: request as it would
+  normal! G
+  lsp#buffer#CurbufGetServer('semanticTokens').semanticHighlightUpdate(bufnr())
+  h.WaitFor(() => Semantic(line('$')), 'semantic tokens at the bottom')
+  assert_equal([], execute('messages')->split("\n")->filter((_, l) => l =~ 'semanticTokens\|Semantic tokens'))
+enddef

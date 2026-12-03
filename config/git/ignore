@@ -27,3 +27,5 @@ mise.toml
 venv
 
 **/.claude/*.local.*
+
+**/.claude/settings.local.json

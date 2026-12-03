@@ -71,6 +71,7 @@
   },
   "syntaxHighlightingDisabled": false,
   "effortLevel": "medium",
+  "awaySummaryEnabled": false,
   "voice": {
     "enabled": false,
     "mode": "hold"
