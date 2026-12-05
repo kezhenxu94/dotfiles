@@ -8,7 +8,8 @@ ruby = "latest"
 rust = { version = "stable", components = "rust-analyzer" }
 
 # Build and package tools
-mvnd = "latest"
+# The Aqua backend currently rejects Linux ARM64.
+mvnd = { version = "latest", os = ["macos", "windows", "linux/x64"] }
 uv = "latest"
 
 # General CLI tools
