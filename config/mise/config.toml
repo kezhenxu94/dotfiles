@@ -21,6 +21,7 @@ jq = "latest"
 ripgrep = "latest"
 yq = "latest"
 "go:github.com/bww/urlencode/cmd/urlenc" = "latest"
+"go:github.com/daveadams/go-rapture/cmd/rapture" = "latest"
 "pipx:html2text" = "latest"
 
 # Infrastructure and networking
