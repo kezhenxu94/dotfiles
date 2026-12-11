@@ -9,7 +9,9 @@ install_pinentry() {
     return 0
   fi
 
-  if ls "$USR_HOME/src/pinentry-${pkg_version}/macosx/pinentry-mac" >/dev/null 2>&1; then
+  local app_bin="$USR_HOME/libexec/pinentry-mac.app/Contents/MacOS/pinentry-mac"
+
+  if [[ -x "$app_bin" ]] && grep -qF "$app_bin" "$USR_HOME/bin/pinentry" 2>/dev/null; then
     return 0
   fi
 
@@ -30,7 +32,16 @@ install_pinentry() {
       CFLAGS="-I$USR_HOME/include -I$USR_HOME/include/ncurses" \
       LDFLAGS="-L$USR_HOME/include -L$USR_HOME/include/ncurses -L$USR_HOME/lib" &&
     make &&
-    make install
+    make install || return 1
+
+  # `make install` does not install the app bundle and leaves bin/pinentry dangling;
+  # gpg is built with bin/pinentry as its default pinentry, so point it at the app.
+  # A wrapper, not a symlink: launched via a symlink, the app hangs.
+  mkdir -p "$USR_HOME/libexec" &&
+    rm -rf "$USR_HOME/libexec/pinentry-mac.app" "$USR_HOME/bin/pinentry" &&
+    cp -R macosx/pinentry-mac.app "$USR_HOME/libexec/" &&
+    printf '#!/bin/sh\nexec "%s" "$@"\n' "$app_bin" >"$USR_HOME/bin/pinentry" &&
+    chmod +x "$USR_HOME/bin/pinentry"
 }
 
 install_pinentry

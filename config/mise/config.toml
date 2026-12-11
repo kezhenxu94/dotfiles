@@ -26,6 +26,7 @@ yq = "latest"
 
 # Infrastructure and networking
 crane = "latest"
+helm = "latest"
 kubectl = "latest"
 "pipx:ansible" = { version = "latest", uvx_args = "--managed-python --python 3.13 --with-executables-from ansible-core" }
 # Tailscale on macOS without the GUI app (Linux uses the distro package). Keep both versions equal;
