@@ -13,8 +13,9 @@ SOCKET=local-panes
 # Invisible remote server: no status/prefix, vi copy-mode like local, copies
 # sent to the local tmux as OSC 52, which passes them on to the terminal, and
 # an xterm TERM like local, as Vim only queries the background (theme) of
-# xterm-like terminals
-OPTIONS='set -g default-terminal xterm-256color \; set -g status off \; set -g prefix None \; set -s escape-time 0 \; set -g history-limit 100000 \; set -g mode-keys vi \; set -s set-clipboard on \; bind -T copy-mode-vi v send -X begin-selection \; bind -T copy-mode-vi y send -X copy-selection-and-cancel'
+# xterm-like terminals. Pane titles set by remote programs are passed on to the
+# local pane (empty while the title is the default, the hostname)
+OPTIONS='set -g default-terminal xterm-256color \; set -g status off \; set -g set-titles on \; set -g set-titles-string "#{?#{!=:#{pane_title},#{host}},#{pane_title},}" \; set -g prefix None \; set -s escape-time 0 \; set -g history-limit 100000 \; set -g mode-keys vi \; set -s set-clipboard on \; bind -T copy-mode-vi v send -X begin-selection \; bind -T copy-mode-vi y send -X copy-selection-and-cancel'
 
 # mark <pane> <host> <session>: tag a local pane as a remote pane
 mark() {
