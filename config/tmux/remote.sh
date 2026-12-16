@@ -53,17 +53,29 @@ sync() {
   ssh -T "$host" "$cmds" || true
 }
 
+# lost <host>: the host's sessions whose local window was killed or lost, one
+# per line: session, key (@window, or the session name if never synced), index,
+# layout, command, path. A session no local pane uses is lost when detached, or
+# when recorded for a window of this tmux server: its clients are then stale
+# ones of a dropped connection, which sshd may not have reaped yet
+lost() {
+  local host=$1 pid live
+  pid=$(tmux display -p '#{pid}')
+  live=$(tmux list-panes -a -f "#{==:#{@remote_host},$host}" -F '#{@remote_session}' | tr '\n' ' ')
+  ssh -T "$host" "tmux -L $SOCKET ls -F '#{session_attached} #{session_name} #{?@window,#{@window},#{session_name}} #{?@index,#{@index},0} #{?@layout,#{@layout},-} #{pane_current_command} #{pane_current_path}'" 2>/dev/null \
+    | awk -v pid="$pid-" -v live="$live" 'BEGIN { split(live, l, " "); for (i in l) used[l[i]] }
+        !($2 in used) && ($1 == 0 || index($3, pid) == 1) { $1 = ""; print substr($0, 2) }' || true
+}
+
 # new-window <target-window> <host> <client>: new remote pane, or, when the host
-# has detached sessions (their local window was killed or lost), a menu to pick
-# one of their windows to restore instead
+# has lost sessions, a menu to pick one of their windows to restore instead
 new_window() {
   local window=$1 host=$2 client=$3 new windows key count cmd path label
   new="$0 attach $host $(date +%s)-$RANDOM"
-  # One line per lost window (sessions without @window are one each): key, panes, command, path
-  windows=$(ssh -T "$host" "tmux -L $SOCKET ls -F '#{session_attached} #{?@window,#{@window},#{session_name}} #{?@index,#{@index},0} #{pane_current_command} #{pane_current_path}'" 2>/dev/null \
-    | awk '$1 == 0' | sort -k2,2 -k3,3n \
-    | awk '{ key = $2; count[key]++; if (!(key in line)) { order[++n] = key; $1 = $2 = $3 = ""; line[key] = substr($0, 4) } }
-           END { for (i = 1; i <= n; i++) print order[i], count[order[i]], line[order[i]] }' || true)
+  # One line per lost window: key, panes, command, path (of its first pane)
+  windows=$(lost "$host" | sort -k2,2 -k3,3n \
+    | awk '{ key = $2; count[key]++; if (!(key in line)) { order[++n] = key; $1 = $2 = $3 = $4 = ""; line[key] = substr($0, 5) } }
+           END { for (i = 1; i <= n; i++) print order[i], count[order[i]], line[order[i]] }')
   if [ -z "$windows" ]; then
     tmux new-window -a -t "$window" "$new"
     return
@@ -77,14 +89,15 @@ new_window() {
   tmux display-menu -c "$client" -T "$host" "${items[@]}"
 }
 
-# restore <target-window> <host> <key>: new window with the detached sessions of
-# a lost window (or the single session named key), in their recorded layout
+# restore <target-window> <host> <key>: new window with the lost sessions of a
+# window (or the single session named key), in their recorded layout
 restore() {
   local window=$1 host=$2 key=$3 sessions pane="" layout="" session line_layout
-  sessions=$(ssh -T "$host" "tmux -L $SOCKET ls -f '#{&&:#{==:#{session_attached},0},#{||:#{==:#{@window},$key},#{==:#{session_name},$key}}}' -F '#{?@index,#{@index},0} #{session_name} #{@layout}'" | sort -n)
+  sessions=$(lost "$host" | awk -v key="$key" '$2 == key { print $3, $1, $4 }' | sort -n)
   # read clears its variables at the end of input, so keep the layout as it goes
   while read -r _ session line_layout; do
-    layout=$line_layout
+    [ -n "$session" ] || continue
+    layout=${line_layout#-}
     if [ -z "$pane" ]; then
       pane=$(tmux new-window -a -t "$window" -P -F '#{pane_id}' "$0 attach $host $session")
       tmux set -w -t "$pane" @restoring 1
