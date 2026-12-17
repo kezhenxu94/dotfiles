@@ -14,6 +14,13 @@ set ttimeout
 set shortmess+=WIC
 
 set clipboard=unnamed
+" Vim without a system clipboard (remote hosts): use OSC 52 through tmux,
+" forced on as tmux's DA1 reply doesn't advertise OSC 52 support
+if !has('clipboard') && has('clipboard_provider')
+  let g:osc52_force_avail = 1
+  packadd osc52
+  set clipmethod+=osc52
+endif
 
 set backspace=2   " Backspace deletes like most programs in insert mode
 set nobackup
